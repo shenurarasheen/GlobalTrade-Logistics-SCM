@@ -12,6 +12,8 @@ import jakarta.security.enterprise.identitystore.CredentialValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import java.io.IOException;
+
 @ApplicationScoped
 @AutoApplySession
 public class AuthMechanism implements HttpAuthenticationMechanism {
@@ -32,10 +34,10 @@ public class AuthMechanism implements HttpAuthenticationMechanism {
         }
 
         if (context.isProtected()) {
-
             context.redirect(req.getContextPath() + "/login/login.jsp");
             return AuthenticationStatus.SEND_CONTINUE;
         }
         return context.doNothing();
     }
+
 }

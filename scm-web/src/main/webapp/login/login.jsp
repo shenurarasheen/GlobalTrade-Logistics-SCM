@@ -27,7 +27,7 @@
         <p class="text-sm text-gray-400 mt-1">Sign in to continue to your account</p>
     </div>
 
-    <form action="<%= request.getContextPath() %>/api/auth/login" method="POST" class="bg-[#171a21] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
+    <form action="<%= request.getContextPath() %>/api/auth/login?portal=${param.portal}" method="POST" class="bg-[#171a21] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl">
 
         <div class="mb-4">
             <label for="username" class="block text-sm font-medium text-gray-300 mb-1.5">Username</label>
