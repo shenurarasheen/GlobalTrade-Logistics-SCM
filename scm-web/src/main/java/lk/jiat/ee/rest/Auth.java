@@ -45,6 +45,9 @@ public class Auth {
 
         String portalUrl = switch (portal) {
             case "logistics" -> "/dashboard/logistic/logistics-dashboard.jsp";
+            case "custom" -> "/dashboard/custom/custom-dashboard.jsp";
+            case "warehouse" -> "/dashboard/warehouse/warehouse-dashboard.jsp";
+            case "vendor" -> "/dashboard/vendor/vendor-dashboard.jsp";
             default -> "/index.jsp";
         };
 

@@ -4,6 +4,7 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
 
+    <!--Logistic-->
     <security-constraint>
         <web-resource-collection>
             <web-resource-name>Logistics Dashboard</web-resource-name>
@@ -15,9 +16,62 @@
         </auth-constraint>
     </security-constraint>
 
+    <!--Custom-->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Custom Dashboard</web-resource-name>
+            <url-pattern>/dashboard/custom/*</url-pattern>
+        </web-resource-collection>
+
+        <auth-constraint>
+            <role-name>CUSTOM_AGENT</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <!--Vendor-->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Vendor Dashboard</web-resource-name>
+            <url-pattern>/dashboard/vendor/*</url-pattern>
+        </web-resource-collection>
+
+        <auth-constraint>
+            <role-name>VENDOR</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <!--Warehouse-->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Warehouse Dashboard</web-resource-name>
+            <url-pattern>/dashboard/warehouse/*</url-pattern>
+        </web-resource-collection>
+
+        <auth-constraint>
+            <role-name>WAREHOUSE_MANAGER</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+
+
     <security-role>
         <role-name>LOGISTIC_COORDINATOR</role-name>
     </security-role>
+
+    <security-role>
+        <role-name>CUSTOM_AGENT</role-name>
+    </security-role>
+
+    <security-role>
+        <role-name>VENDOR</role-name>
+    </security-role>
+
+    <security-role>
+        <role-name>WAREHOUSE_MANAGER</role-name>
+    </security-role>
+
+
+
 
     <error-page>
         <error-code>401</error-code>

@@ -14,6 +14,33 @@
 </head>
 <body class="min-h-screen bg-[#0f1115]">
 
+<%!
+    public String getUrl(HttpServletRequest req, String portal, String role) {
+        String contextPath = req.getContextPath();
+
+        if (req.getSession(false) == null) {
+            return contextPath + "/login/login.jsp?portal=" + portal;
+        }
+
+        if (req.isUserInRole(role)) {
+            switch (role) {
+                case "LOGISTIC_COORDINATOR":
+                    return contextPath + "/dashboard/logistic/logistics-dashboard.jsp";
+                case "CUSTOM_AGENT":
+                    return contextPath + "/dashboard/custom/custom-dashboard.jsp";
+                case "WAREHOUSE_MANAGER":
+                    return contextPath + "/dashboard/warehouse/warehouse-dashboard.jsp";
+                case "VENDOR":
+                    return contextPath + "/dashboard/vendor/vendor-dashboard.jsp";
+                default:
+                    return contextPath + "/index.jsp";
+            }
+        }
+
+        return contextPath + "/login/login.jsp?portal=" + portal;
+    }
+%>
+
 <!-- Top nav -->
 <header class="border-b border-white/10">
     <div class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
@@ -41,8 +68,8 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-        <!-- Logistic Dashboard -->
-        <a href="login/login.jsp?portal=logistics" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
+        <!-- Logistic Dashboard - logistics -->
+        <a href="<%= getUrl(request, "logistics", "LOGISTIC_COORDINATOR") %>" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
             <div class="flex items-start justify-between">
                 <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#7c5cff]/10 border border-[#7c5cff]/20 mb-5">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#9b8bff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -61,8 +88,8 @@
             <p class="text-sm text-gray-400 leading-relaxed">Track shipments, monitor routes, and manage delivery schedules in real time.</p>
         </a>
 
-        <!-- Custom Clearance -->
-        <a href="/custom-clearance" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
+        <!-- Custom Clearance - custom -->
+        <a href="<%= getUrl(request, "custom", "CUSTOM_AGENT") %>" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
             <div class="flex items-start justify-between">
                 <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 mb-5">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -80,8 +107,8 @@
             <p class="text-sm text-gray-400 leading-relaxed">Submit documentation, track clearance status, and manage duty payments.</p>
         </a>
 
-        <!-- Warehouse Inventory -->
-        <a href="/warehouse-inventory" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
+        <!-- Warehouse Inventory - warehouse -->
+        <a href="<%= getUrl(request, "warehouse", "WAREHOUSE_MANAGER") %>" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
             <div class="flex items-start justify-between">
                 <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 mb-5">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -99,8 +126,8 @@
             <p class="text-sm text-gray-400 leading-relaxed">View stock levels, manage storage locations, and process inbound/outbound goods.</p>
         </a>
 
-        <!-- Vendor Portal -->
-        <a href="/vendor-portal" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
+        <!-- Vendor Portal - vendor -->
+        <a href="<%= getUrl(request, "vendor", "VENDOR") %>" class="group bg-[#171a21] border border-white/10 rounded-2xl p-6 hover:border-[#7c5cff]/50 hover:bg-[#1a1e27] transition">
             <div class="flex items-start justify-between">
                 <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 mb-5">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
