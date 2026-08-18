@@ -12,6 +12,8 @@ import jakarta.security.enterprise.identitystore.CredentialValidationResult;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import java.io.IOException;
+
 @ApplicationScoped
 @AutoApplySession
 public class AuthMechanism implements HttpAuthenticationMechanism {
@@ -31,11 +33,38 @@ public class AuthMechanism implements HttpAuthenticationMechanism {
             }
         }
 
-        if (context.isProtected()) {
+//        String uri = req.getRequestURI();
+//        if (uri.endsWith("/login/login.jsp") ||
+//        uri.endsWith("/index.jsp") ||
+//        uri.endsWith("/login/403-error.jsp") ||
+//        uri.endsWith("/login/401-error.jsp") ||
+//        uri.endsWith("/404-error.jsp")) {
+//            return context.doNothing();
+//        }
+//
+//        if (context.getCallerPrincipal() == null) {
+//            if (isProtectedUri(uri)) {
+//                context.redirect(req.getContextPath() + "/login/login.jsp");
+//                return AuthenticationStatus.SEND_CONTINUE;
+//            }
+//            return context.doNothing();
+//        }
+//
+//        if (uri.contains("/dashboard/logistics-dashboard.jsp") && !req.isUserInRole("LOGISTIC_COORDINATOR")) {
+//            try {
+//                res.sendError(HttpServletResponse.SC_FORBIDDEN, "Access Denied");
+//                return AuthenticationStatus.SEND_FAILURE;
+//            }catch (IOException e){}
+//        }
 
+        if (context.isProtected()) {
             context.redirect(req.getContextPath() + "/login/login.jsp");
             return AuthenticationStatus.SEND_CONTINUE;
         }
         return context.doNothing();
+    }
+
+    private boolean isProtectedUri(String uri) {
+        return uri.contains("/dashboard") || uri.contains("/api");
     }
 }

@@ -9,10 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.FormParam;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
+import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 
@@ -22,7 +19,8 @@ import java.io.IOException;
 @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
 public class Auth {
 
-    public record LoginRequest(@FormParam("username") String username, @FormParam("password") String password) {}
+    public record LoginRequest(@FormParam("username") String username, @FormParam("password") String password) {
+    }
 
     @Inject
     private SecurityContext securityContext;
@@ -32,16 +30,23 @@ public class Auth {
     public void login(@Context HttpServletRequest req,
                       @Context HttpServletResponse res,
                       @FormParam("username") String username,
-                      @FormParam("password") String password) throws IOException {
+                      @FormParam("password") String password,
+                      @QueryParam("portal") String portal) throws IOException {
 
         try {
             req.logout();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         HttpSession oldSession = req.getSession(false);
         if (oldSession != null) {
             oldSession.invalidate();
         }
+
+        String portalUrl = switch (portal) {
+            case "logistics" -> "/dashboard/logistic/logistics-dashboard.jsp";
+            default -> "/index.jsp";
+        };
 
         AuthenticationParameters parameters =
                 AuthenticationParameters
@@ -50,7 +55,7 @@ public class Auth {
 
         AuthenticationStatus status = securityContext.authenticate(req, res, parameters);
         if (status == AuthenticationStatus.SUCCESS) {
-            res.sendRedirect(req.getContextPath() + "/api/example");
+            res.sendRedirect(req.getContextPath() + portalUrl);
         } else {
             res.sendRedirect(req.getContextPath() + "/login/login.jsp");
         }
