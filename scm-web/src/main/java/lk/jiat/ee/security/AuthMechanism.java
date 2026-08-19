@@ -33,6 +33,10 @@ public class AuthMechanism implements HttpAuthenticationMechanism {
             }
         }
 
+        if (context.getCallerPrincipal() != null) {
+            return context.doNothing();
+        }
+
         if (context.isProtected()) {
             context.redirect(req.getContextPath() + "/login/login.jsp");
             return AuthenticationStatus.SEND_CONTINUE;

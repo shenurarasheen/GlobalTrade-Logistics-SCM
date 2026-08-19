@@ -1,6 +1,9 @@
 package lk.jiat.ee.entity;
 
+import jakarta.inject.Named;
 import jakarta.persistence.*;
+import jakarta.ws.rs.QueryParam;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -12,6 +15,10 @@ import java.util.Date;
 @Getter
 @Setter
 @NoArgsConstructor
+@NamedQueries({
+        @NamedQuery(name = "Shipment.findByTrackingNo", query = "SELECT s FROM Shipment s WHERE s.trackingNo=:trackingNo"),
+        @NamedQuery(name = "Shipment.findAllActiveShipments", query = "SELECT s FROM Shipment s WHERE s.shipmentStatus.id NOT IN (7,9)") // 7 - delivered, 9 - cancelled
+})
 public class Shipment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,4 +39,21 @@ public class Shipment {
     private Date estimateDelivery;
     @Column(name = "last_updated")
     private Date lastUpdated;
+
+    @Builder
+    public Shipment(String trackingNo,
+                    Vendor vendor,
+                    String originCountry,
+                    String destinationCountry,
+                    ShipmentStatus shipmentStatus,
+                    Date estimateDelivery,
+                    Date lastUpdated) {
+        this.trackingNo = trackingNo;
+        this.vendor = vendor;
+        this.originCountry = originCountry;
+        this.destinationCountry = destinationCountry;
+        this.shipmentStatus = shipmentStatus;
+        this.estimateDelivery = estimateDelivery;
+        this.lastUpdated = lastUpdated;
+    }
 }
