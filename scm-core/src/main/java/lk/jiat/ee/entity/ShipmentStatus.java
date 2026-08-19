@@ -15,4 +15,8 @@ public class ShipmentStatus {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
     private String name;
+
+    public ShipmentStatus(String name) {
+        this.name = name;
+    }
 }
