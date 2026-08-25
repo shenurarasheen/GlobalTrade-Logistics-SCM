@@ -13,7 +13,7 @@ import java.util.List;
 public interface ShipmentService {
     Shipment createShipment(CreateShipmentDTO dto);
     Shipment updateRoute(int shipmentId, UpdateRouteDTO dto);
-    Shipment updateStatus(int shipmentId, int newStatusId);
+    Shipment updateStatus(int shipmentId, int newStatusId, String currentLocation);
     Shipment findByTrackingNo(String trackingNo);
     List<Shipment> getAllActiveShipments();
     void checkAndFlagDelayedShipments();

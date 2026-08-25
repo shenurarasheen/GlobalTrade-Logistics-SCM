@@ -1,5 +1,6 @@
 package lk.jiat.ee.dto;
 
 public record UpdateShipmentStatusDTO (
-        int shipmentStatusId
+        int shipmentStatusId,
+        String location
 ) {}

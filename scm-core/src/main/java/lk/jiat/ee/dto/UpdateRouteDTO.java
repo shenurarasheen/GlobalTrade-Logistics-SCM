@@ -4,5 +4,6 @@ import java.util.Date;
 
 public record UpdateRouteDTO (
         String destinationCountry,
-        Date estimateDelivery
+        String currentLocation,
+        String estimateDelivery
 ) {}

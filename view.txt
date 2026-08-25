@@ -1,0 +1,7 @@
+CREATE OR REPLACE VIEW v_user_roles AS
+SELECT
+    u.username AS username,
+    r.name AS role_name
+FROM users u
+JOIN user_roles ur ON u.user_id = ur.user_id
+JOIN roles r ON ur.roles_id = r.id;

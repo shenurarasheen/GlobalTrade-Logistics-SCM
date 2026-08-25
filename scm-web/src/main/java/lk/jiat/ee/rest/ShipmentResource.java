@@ -9,19 +9,26 @@ import jakarta.ws.rs.core.Response;
 import lk.jiat.ee.dto.CreateShipmentDTO;
 import lk.jiat.ee.dto.UpdateRouteDTO;
 import lk.jiat.ee.dto.UpdateShipmentStatusDTO;
+import lk.jiat.ee.dto.VendorDTO;
 import lk.jiat.ee.entity.Shipment;
+import lk.jiat.ee.entity.ShipmentStatus;
 import lk.jiat.ee.service.ShipmentService;
+import lk.jiat.ee.service.ShipmentStatusService;
+import lk.jiat.ee.service.VendorService;
 
 import java.util.List;
 
 @Path("/shipment")
-@Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
 @DeclareRoles({"LOGISTIC_COORDINATOR","ADMIN"})
 public class ShipmentResource {
 
     @EJB
     private ShipmentService shipmentService;
+
+    @EJB
+    private ShipmentStatusService shipmentStatusService;
 
     @Path("/create")
     @POST
@@ -42,8 +49,8 @@ public class ShipmentResource {
     @RolesAllowed("LOGISTIC_COORDINATOR")
     public Response updateRoute(@PathParam("id") int shipmentId, UpdateRouteDTO dto) {
         try {
-            shipmentService.updateRoute(shipmentId, dto);
-            return Response.status(Response.Status.OK).build();
+            Shipment shipment = shipmentService.updateRoute(shipmentId, dto);
+            return Response.ok(shipment).build();
         } catch (IllegalArgumentException e) {
             return Response.status(Response.Status.NOT_FOUND)
                     .entity("{\"error:\"}" + e.getMessage() + "\"}")
@@ -78,8 +85,21 @@ public class ShipmentResource {
     @RolesAllowed("LOGISTIC_COORDINATOR")
     public Response updateStatus(@PathParam("id") int shipmentId, UpdateShipmentStatusDTO dto) {
         try {
-            Shipment shipment = shipmentService.updateStatus(shipmentId, dto.shipmentStatusId());
+            Shipment shipment = shipmentService.updateStatus(shipmentId, dto.shipmentStatusId(), dto.location());
             return Response.ok(shipment).build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error:\"}" + e.getMessage() + "\"}")
+                    .build();
+        }
+    }
+
+    @Path("/status/all")
+    @GET
+    public Response getAllShipmentStatus() {
+        try {
+            List<ShipmentStatus> shipmentStatuses = shipmentStatusService.getShipmentStatusList();
+            return Response.ok(shipmentStatuses).build();
         } catch (Exception e) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("{\"error:\"}" + e.getMessage() + "\"}")
