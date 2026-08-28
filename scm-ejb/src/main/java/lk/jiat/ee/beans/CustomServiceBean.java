@@ -14,6 +14,7 @@ import lk.jiat.ee.exception.custom.CustomDocumentNotFoundException;
 import lk.jiat.ee.exception.custom.InvalidDeclaredValueException;
 import lk.jiat.ee.exception.shipment.ShipmentNotFoundException;
 import lk.jiat.ee.exception.shipment.ShipmentStatusNotFoundException;
+import lk.jiat.ee.interceptors.AuditLog;
 import lk.jiat.ee.service.CustomService;
 
 import java.math.BigDecimal;
@@ -34,6 +35,7 @@ public class CustomServiceBean implements CustomService {
     private EntityManager em;
 
     @Override
+    @AuditLog
     @RolesAllowed("CUSTOM_AGENT")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public CustomsDocument uploadDocument(CustomsDocumentDTO dto) {
@@ -53,6 +55,7 @@ public class CustomServiceBean implements CustomService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("CUSTOM_AGENT")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public CustomsDocument updateDocumentStatus(int documentId, String status) {
@@ -83,6 +86,7 @@ public class CustomServiceBean implements CustomService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed({"CUSTOM_AGENT", "ADMIN"})
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public List<CustomsDocument> getAllCustomsDocuments() {

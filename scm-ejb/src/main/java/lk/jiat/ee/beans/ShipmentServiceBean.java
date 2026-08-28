@@ -13,6 +13,7 @@ import lk.jiat.ee.dto.UpdateRouteDTO;
 import lk.jiat.ee.entity.*;
 import lk.jiat.ee.exception.shipment.InvalidShipmentStatusException;
 import lk.jiat.ee.exception.shipment.ShipmentNotFoundException;
+import lk.jiat.ee.interceptors.AuditLog;
 import lk.jiat.ee.service.ShipmentService;
 
 import java.time.LocalDate;
@@ -33,6 +34,7 @@ public class ShipmentServiceBean implements ShipmentService {
 
 
     @Override
+    @AuditLog
     @RolesAllowed("LOGISTIC_COORDINATOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment createShipment(CreateShipmentDTO dto) {
@@ -51,6 +53,7 @@ public class ShipmentServiceBean implements ShipmentService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("LOGISTIC_COORDINATOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment updateRoute(int shipmentId, UpdateRouteDTO dto) {
@@ -70,6 +73,7 @@ public class ShipmentServiceBean implements ShipmentService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("LOGISTIC_COORDINATOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment updateStatus(int shipmentId, int newStatusId, String currentLocation) {
@@ -83,6 +87,8 @@ public class ShipmentServiceBean implements ShipmentService {
     }
 
     @Override
+    @RolesAllowed({"LOGISTIC_COORDINATOR","ADMIN"})
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment findByTrackingNo(String trackingNo) {
         Shipment shipment = em.createNamedQuery("Shipment.findByTrackingNo", Shipment.class)
                 .setParameter("trackingNo", trackingNo)
@@ -94,12 +100,15 @@ public class ShipmentServiceBean implements ShipmentService {
     }
 
     @Override
+    @RolesAllowed({"LOGISTIC_COORDINATOR","ADMIN"})
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public List<Shipment> getAllActiveShipments() {
         return em.createNamedQuery("Shipment.findAllActiveShipments", Shipment.class)
                 .getResultList();
     }
 
     @Override
+    @AuditLog
     @Schedule(hour = "*", minute = "*/15", persistent = false)
     public void checkAndFlagDelayedShipments() {
         List<Shipment> shipments = getAllActiveShipments();

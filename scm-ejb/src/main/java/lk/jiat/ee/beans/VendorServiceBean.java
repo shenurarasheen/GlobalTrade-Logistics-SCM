@@ -19,6 +19,7 @@ import lk.jiat.ee.exception.user.UserNotFoundException;
 import lk.jiat.ee.exception.vendor.InvalidExpirationException;
 import lk.jiat.ee.exception.vendor.UnauthorizedVendorException;
 import lk.jiat.ee.exception.vendor.VendorNotFoundException;
+import lk.jiat.ee.interceptors.AuditLog;
 import lk.jiat.ee.service.VendorService;
 
 import java.time.LocalDate;
@@ -54,6 +55,7 @@ public class VendorServiceBean implements VendorService {
     }
 
     @Override
+    @AuditLog
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     @RolesAllowed({"VENDOR", "LOGISTIC_COORDINATOR"})
     public List<VendorDTO> getAllVendors() {
@@ -76,6 +78,7 @@ public class VendorServiceBean implements VendorService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("VENDOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment acknowledgeOrder(int shipmentId) {
@@ -89,6 +92,7 @@ public class VendorServiceBean implements VendorService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("VENDOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public CustomsDocument uploadCommercialInvoice(InvoiceUploadDTO dto) {
@@ -111,6 +115,7 @@ public class VendorServiceBean implements VendorService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("VENDOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment markReadyForPickup(DispatchReadyDTO dto) {

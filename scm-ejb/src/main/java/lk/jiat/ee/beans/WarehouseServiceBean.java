@@ -13,6 +13,7 @@ import lk.jiat.ee.dto.StockAdjustmentDTO;
 import lk.jiat.ee.entity.*;
 import lk.jiat.ee.exception.warehouse.InvalidProvidedQuantityException;
 import lk.jiat.ee.exception.warehouse.InventoryNotFoundException;
+import lk.jiat.ee.interceptors.AuditLog;
 import lk.jiat.ee.service.WarehouseService;
 
 import java.util.Date;
@@ -29,6 +30,7 @@ public class WarehouseServiceBean implements WarehouseService {
     private EntityManager em;
 
     @Override
+    @AuditLog
     @RolesAllowed("WAREHOUSE_MANAGER")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Inventory processInboundIntake(InboundIntakeDTO dto) {
@@ -57,6 +59,7 @@ public class WarehouseServiceBean implements WarehouseService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed({"WAREHOUSE_MANAGER", "ADMIN"})
     @TransactionAttribute(TransactionAttributeType.SUPPORTS)
     public List<Inventory> getInventory(String location) {
@@ -69,6 +72,7 @@ public class WarehouseServiceBean implements WarehouseService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("WAREHOUSE_MANAGER")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Inventory adjustStock(StockAdjustmentDTO dto) {
@@ -85,6 +89,7 @@ public class WarehouseServiceBean implements WarehouseService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("WAREHOUSE_MANAGER")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Inventory dispatchStock(DispatchDTO dto) {

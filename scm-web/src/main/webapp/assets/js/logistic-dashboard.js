@@ -86,7 +86,9 @@ document.getElementById('createShipmentForm').addEventListener('submit', async f
 
     showToast('Shipment created Successfully');
 
-    loadShipmentsToTable(shipment);
+    shipmentsMap.set(shipment.id, shipment);
+    renderStats();
+    renderTable();
 
     closeModal('createModal');
 });
@@ -108,13 +110,11 @@ const loadShipments = async () => {
         const shipments = await res.json();
         if (!shipments) return;
 
-        clearTableRows();
+        shipmentsMap.clear();
+        shipments.forEach(shipment => shipmentsMap.set(shipment.id, shipment));
 
-        //load shipments to the table
-        shipments.forEach(shipment => {
-            shipmentsMap.set(shipment.id, shipment);
-            loadShipmentsToTable(shipment);
-        });
+        renderStats();
+        renderTable();
     } catch (e) {
         throw new Error('Error occurred while loading shipments: ', e);
     }
@@ -129,8 +129,40 @@ const statusStyles = {
     CUSTOMS_HOLD: {label: 'Customs Hold', badge: 'bg-orange-500/10 text-orange-400 border-orange-500/20'},
     DELIVERED: {label: 'Delivered', badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'},
     DELAYED: {label: 'Delayed', badge: 'bg-red-500/10 text-red-400 border-red-500/20'},
-    CANCELLED: {label: 'Cancelled', badge: 'bg-slate-500/10 text-slate-400 border-slate-500/20'}
+    CANCELLED: {label: 'Cancelled', badge: 'bg-slate-500/10 text-slate-400 border-slate-500/20'},
+    ACKNOWLEDGED: {label: 'Acknowledged', badge: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'},
 };
+
+
+// Stat cards
+function renderStats() {
+    const all = [...shipmentsMap.values()];
+
+    const active = all.filter(s => !['DELIVERED', 'CANCELLED'].includes(s.shipmentStatus.name)).length;
+    const inTransit = all.filter(s => s.shipmentStatus.name === 'IN_TRANSIT').length;
+    const atCustoms = all.filter(s => ['PORT_OF_ENTRY', 'CUSTOMS_CLEARED', 'CUSTOMS_HOLD'].includes(s.shipmentStatus.name)).length;
+    const delayed = all.filter(s => s.shipmentStatus.name === 'DELAYED').length;
+
+    const cards = [
+        {label: 'Active', value: active, color: 'text-white', icon: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z'},
+        {label: 'In Transit', value: inTransit, color: 'text-[#9b8bff]', icon: 'M1 3h15v13H1zM16 8h4l3 3v5h-7V8zM5.5 21.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z'},
+        {label: 'At Customs', value: atCustoms, color: 'text-amber-400', icon: 'M9 12l2 2 4-4M21 12a9 9 0 11-9-9c1.5 0 2.9.37 4.14 1.02'},
+        {label: 'Delayed (ETA)', value: delayed, color: 'text-red-400', icon: 'M12 8v4l3 3M12 21a9 9 0 100-18 9 9 0 000 18z'}
+    ];
+
+    const statsGrid = document.getElementById('statsGrid');
+    if (!statsGrid) return;
+
+    statsGrid.innerHTML = cards.map(c => `
+      <div class="bg-[#171a21] border border-white/10 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">${c.label}</p>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 ${c.color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${c.icon}"/></svg>
+        </div>
+        <p class="display-font text-2xl font-semibold ${c.color}">${c.value}</p>
+      </div>
+    `).join('');
+}
 
 const loadShipmentsToTable = (shipment) => {
     const tableBody = document.getElementById('shipmentTableBody');
@@ -258,7 +290,7 @@ document.getElementById('updateStatusForm').addEventListener('submit', async (e)
         if (!res.ok) {
             throw new Error(`Failed to update shipment status: ${res.status} ${res.statusText}`);
         }
-        const updatedShipment = res.json();
+        const updatedShipment = await res.json();
         if (!updatedShipment) return;
 
         closeModal('statusModal')
@@ -336,17 +368,43 @@ function showToast(message) {
     showToast._t = setTimeout(() => toast.classList.add('hidden'), 2500);
 }
 
+// ---------------------------------------------------------------------
+// Filtering: status select + tracking-no search input
+// ---------------------------------------------------------------------
 let activeFilters = {
-    status: ''
+    status: 'ALL',
+    search: ''
 }
+
 document.getElementById('statusFilter').addEventListener('change', e => {
     activeFilters.status = e.target.value;
     renderTable();
 });
 
+document.getElementById('searchInput').addEventListener('input', e => {
+    activeFilters.search = e.target.value.trim().toLowerCase();
+    renderTable();
+});
+
 function getFilteredShipments() {
-    [...shipmentsMap.values()].filter(s => {
+    return [...shipmentsMap.values()].filter(s => {
         const matchesStatus = activeFilters.status === 'ALL' || s.shipmentStatus.name === activeFilters.status;
-        return matchesStatus;
-    })
+        const matchesSearch = !activeFilters.search || s.trackingNo.toLowerCase().includes(activeFilters.search);
+        return matchesStatus && matchesSearch;
+    });
+}
+
+function renderTable() {
+    const filtered = getFilteredShipments();
+    const emptyState = document.getElementById('emptyState');
+
+    clearTableRows();
+
+    if (filtered.length === 0) {
+        if (emptyState) emptyState.classList.remove('hidden');
+        return;
+    }
+    if (emptyState) emptyState.classList.add('hidden');
+
+    filtered.forEach(shipment => loadShipmentsToTable(shipment));
 }
