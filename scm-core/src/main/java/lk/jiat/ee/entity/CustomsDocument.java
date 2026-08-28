@@ -17,7 +17,8 @@ import java.util.Date;
         @NamedQuery(name = "CustomsDocument.getAll", query = "SELECT d FROM CustomsDocument d"),
         @NamedQuery(name = "CustomsDocument.findDocsByShipmentId", query = "SELECT d FROM CustomsDocument d WHERE d.shipment.id=:id"),
         @NamedQuery(name = "CustomsDocument.findByStatus", query = "SELECT d FROM CustomsDocument d WHERE d.clearanceStatus=:status"),
-        @NamedQuery(name = "CustomsDocument.findExpiredDocs", query = "SELECT d FROM CustomsDocument d WHERE d.clearanceStatus IN (:status1, :status2) AND d.expirationDate<:today")
+        @NamedQuery(name = "CustomsDocument.findExpiredDocs", query = "SELECT d FROM CustomsDocument d WHERE d.clearanceStatus IN (:status1, :status2) AND d.expirationDate<:today"),
+        @NamedQuery(name = "CustomsDocument.findVendorDocs", query = "SELECT d FROM CustomsDocument d WHERE d.shipment.vendor.id=:vendorId")
 })
 public class CustomsDocument {
     @Id

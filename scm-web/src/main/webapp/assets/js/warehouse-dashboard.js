@@ -1,8 +1,3 @@
-// =======================================================================
-// Warehouse Dashboard - Global Trade
-// Backend: Jakarta EE / JAX-RS (Payara Server)
-// =======================================================================
-
 const APP_BASE = 'http://localhost:8080/global-trade';
 const API_BASE = APP_BASE + '/api/warehouse';
 
@@ -14,10 +9,6 @@ const ENDPOINTS = {
     notifications: () => `${API_BASE}/stock/notifications`
 };
 
-// ---------------------------------------------------------------------
-// Local mock state - fallback used whenever the live API call fails
-// (e.g. no backend running yet). Remove once Payara is reachable.
-// ---------------------------------------------------------------------
 let inventory = [
     { id: 1, itemSku: 'SKU-ELEC-001', itemName: 'Smart Inverter 5kW',       quantityOnHand: 45, reorderThreshold: 10, warehouseLocation: 'ZONE-A-BIN-01' },
     { id: 2, itemSku: 'SKU-ELEC-002', itemName: 'Lithium Battery Pack 48V', quantityOnHand: 8,  reorderThreshold: 15, warehouseLocation: 'ZONE-A-BIN-04' },
@@ -28,9 +19,6 @@ let inventory = [
 
 let activeLocationFilter = '';
 
-// ---------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------
 function getZone(location) {
     if (!location) return '-';
     const parts = location.split('-BIN-');
@@ -54,10 +42,6 @@ function showToast(message, type) {
     showToast._t = setTimeout(() => toast.classList.add('hidden'), 3000);
 }
 
-// ---------------------------------------------------------------------
-// API calls - each hits the documented JAX-RS endpoint, falls back to
-// a local mock mutation on failure, and refreshes the UI afterward.
-// ---------------------------------------------------------------------
 async function fetchInventory(location) {
     try {
         const url = location ? `${ENDPOINTS.inventory()}?location=${encodeURIComponent(location)}` : ENDPOINTS.inventory();
@@ -67,9 +51,7 @@ async function fetchInventory(location) {
         if (!location) inventory = data;
         renderInventoryTable(data);
     } catch (err) {
-        console.warn('fetchInventory: using local data (', err.message, ')');
-        const filtered = location ? inventory.filter(i => i.warehouseLocation.toLowerCase().includes(location.toLowerCase())) : inventory;
-        renderInventoryTable(filtered);
+        console.warn('Failed to fetch inventory (', err.message, ')');
     } finally {
         renderStats();
         populateItemSelects();
@@ -95,7 +77,7 @@ async function submitIntake(payload) {
         showToast('Inbound intake recorded successfully.', 'success');
     } catch (err) {
         console.warn('Error occurred while submit intake (', err.message, ')');
-        showToast('Error occurred while submit intake', 'success');
+        showToast('Error occurred while submit intake', 'error');
     } finally {
         await fetchInventory(activeLocationFilter);
     }
@@ -111,10 +93,8 @@ async function adjustStock(inventoryId, adjustmentQuantity) {
         if (!res.ok) throw new Error('Failed to adjust stock');
         showToast('Stock level adjusted successfully.', 'success');
     } catch (err) {
-        console.warn('adjustStock: applying local update (', err.message, ')');
-        const item = inventory.find(i => i.id === Number(inventoryId));
-        if (item) item.quantityOnHand = Math.max(0, item.quantityOnHand + Number(adjustmentQuantity));
-        showToast('Stock level adjusted (offline mode).', 'success');
+        console.warn('Failed to adjust stock (', err.message, ')');
+        showToast('Failed to adjust stock', 'success');
     } finally {
         await fetchInventory(activeLocationFilter);
     }
@@ -134,16 +114,8 @@ async function dispatchStock(inventoryId, dispatchQuantity, shipmentId) {
         if (!res.ok) throw new Error('Failed to dispatch stock');
         showToast('Stock dispatched successfully.', 'success');
     } catch (err) {
-        console.warn('dispatchStock: applying local update (', err.message, ')');
-        const item = inventory.find(i => i.id === Number(inventoryId));
-        if (item) {
-            if (item.quantityOnHand < Number(dispatchQuantity)) {
-                showToast('Dispatch quantity exceeds available stock.', 'error');
-                return;
-            }
-            item.quantityOnHand -= Number(dispatchQuantity);
-        }
-        showToast('Stock dispatched (offline mode).', 'success');
+        console.warn('Failed to dispatch stock (', err.message, ')');
+        showToast('Failed to dispatch stock.', 'error');
     } finally {
         await fetchInventory(activeLocationFilter);
     }
@@ -156,23 +128,10 @@ async function fetchNotifications() {
         return await res.json();
     } catch (err) {
         console.warn('fetchNotifications: using local data (', err.message, ')');
-        const map = {};
-        inventory.filter(isLowStock).forEach(i => {
-            map[i.id] = {
-                id: i.id,
-                sku: i.itemSku,
-                itemName: i.itemName,
-                quantityOnHand: i.quantityOnHand,
-                deficit: Math.max(0, i.reorderThreshold - i.quantityOnHand)
-            };
-        });
-        return map;
     }
 }
 
-// ---------------------------------------------------------------------
-// Rendering
-// ---------------------------------------------------------------------
+
 function renderStats() {
     const totalSkuCount = inventory.length;
     const totalUnits = inventory.reduce((sum, i) => sum + i.quantityOnHand, 0);
@@ -268,9 +227,7 @@ function renderAlerts(notificationsMap) {
         : '<p class="text-sm text-gray-500">No low-stock items at this time.</p>';
 }
 
-// ---------------------------------------------------------------------
-// Modal open/close
-// ---------------------------------------------------------------------
+
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
@@ -287,9 +244,6 @@ document.addEventListener('keydown', e => {
     }
 });
 
-// ---------------------------------------------------------------------
-// Location filter
-// ---------------------------------------------------------------------
 let filterDebounce;
 document.getElementById('locationFilterInput').addEventListener('input', e => {
     clearTimeout(filterDebounce);
@@ -297,9 +251,6 @@ document.getElementById('locationFilterInput').addEventListener('input', e => {
     filterDebounce = setTimeout(() => fetchInventory(activeLocationFilter), 300);
 });
 
-// ---------------------------------------------------------------------
-// Intake modal
-// ---------------------------------------------------------------------
 document.getElementById('openIntakeModalBtn').addEventListener('click', () => {
     document.getElementById('intakeForm').reset();
     document.getElementById('intakeFormError').classList.add('hidden');
@@ -334,9 +285,6 @@ document.getElementById('intakeForm').addEventListener('submit', async e => {
     });
 });
 
-// ---------------------------------------------------------------------
-// Adjust modal
-// ---------------------------------------------------------------------
 function fillAdjustDetails(id) {
     const item = inventory.find(i => i.id === Number(id));
     if (!item) return;
@@ -373,9 +321,6 @@ document.getElementById('adjustForm').addEventListener('submit', async e => {
     await adjustStock(inventoryId, adjustmentQuantity);
 });
 
-// ---------------------------------------------------------------------
-// Dispatch modal
-// ---------------------------------------------------------------------
 function fillDispatchDetails(id) {
     const item = inventory.find(i => i.id === Number(id));
     if (!item) return;
@@ -413,9 +358,6 @@ document.getElementById('dispatchForm').addEventListener('submit', async e => {
     await dispatchStock(inventoryId, dispatchQuantity, shipmentId);
 });
 
-// ---------------------------------------------------------------------
-// Table row actions: Adjust / Dispatch shortcuts
-// ---------------------------------------------------------------------
 document.getElementById('inventoryTableBody').addEventListener('click', e => {
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
@@ -439,9 +381,6 @@ document.getElementById('inventoryTableBody').addEventListener('click', e => {
     }
 });
 
-// ---------------------------------------------------------------------
-// Alerts: bell + Check Alerts button
-// ---------------------------------------------------------------------
 async function loadAndShowAlerts() {
     const data = await fetchNotifications();
     renderAlerts(data);
@@ -451,9 +390,6 @@ async function loadAndShowAlerts() {
 document.getElementById('checkAlertsBtn').addEventListener('click', loadAndShowAlerts);
 document.getElementById('alertsBellBtn').addEventListener('click', loadAndShowAlerts);
 
-// ---------------------------------------------------------------------
-// Initial load
-// ---------------------------------------------------------------------
 (async function init() {
     await fetchInventory('');
     const notifications = await fetchNotifications();

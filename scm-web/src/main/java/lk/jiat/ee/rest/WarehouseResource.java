@@ -28,76 +28,40 @@ public class WarehouseResource {
     @Path("/intake")
     @RolesAllowed("WAREHOUSE_MANAGER")
     public Response processInboundIntake(InboundIntakeDTO dto) {
-        try {
-            Inventory item = warehouseService.processInboundIntake(dto);
-            return Response.status(Response.Status.CREATED).entity(item).build();
-        } catch (IllegalArgumentException e) {
-            System.out.println("Error: " + e.getMessage());
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(Map.of("error", e.getMessage())).build();
-        } catch (Exception e) {
-            System.out.println("Error: " + e.getMessage());
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(Map.of("error", e.getMessage())).build();
-        }
+        Inventory item = warehouseService.processInboundIntake(dto);
+        return Response.status(Response.Status.CREATED).entity(item).build();
     }
 
     @GET
     @Path("/inventory")
     public Response getInventory(@QueryParam("location") String location) {
-        try {
-            List<Inventory> inventoryList = warehouseService.getInventory(location);
-            return Response.ok(inventoryList).build();
-        } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(Map.of("error", e.getMessage())).build();
-        }
+        List<Inventory> inventoryList = warehouseService.getInventory(location);
+        return Response.ok(inventoryList).build();
     }
 
     @PUT
     @Path("/stock/adjust")
     @RolesAllowed("WAREHOUSE_MANAGER")
     public Response adjustStock(StockAdjustmentDTO dto) {
-        try {
-            Inventory updatedItem = warehouseService.adjustStock(dto);
-            return Response.ok(updatedItem).build();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(Map.of("error", e.getMessage())).build();
-        } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(Map.of("error", e.getMessage())).build();
-        }
+        Inventory updatedItem = warehouseService.adjustStock(dto);
+        return Response.ok(updatedItem).build();
     }
 
     @POST
     @Path("/dispatch")
     @RolesAllowed("WAREHOUSE_MANAGER")
     public Response dispatchStock(DispatchDTO dto) {
-        try {
-            Inventory item = warehouseService.dispatchStock(dto);
-            return Response.ok(item).build();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(Map.of("error", e.getMessage())).build();
-        } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(Map.of("error", e.getMessage())).build();
-        }
+        Inventory item = warehouseService.dispatchStock(dto);
+        return Response.ok(item).build();
     }
 
     @GET
     @Path("/stock/notifications")
     public Response checkStockNotifications() {
-        try {
-            Map<Integer, NotifyStockFillingDTO> notifications = warehouseService.notifyStockFilling();
-            if (notifications == null || notifications.isEmpty()) {
-                return Response.ok(Map.of("message", "All stock levels are above threshold limits.")).build();
-            }
-            return Response.ok(notifications).build();
-        } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(Map.of("error", e.getMessage())).build();
+        Map<Integer, NotifyStockFillingDTO> notifications = warehouseService.notifyStockFilling();
+        if (notifications == null || notifications.isEmpty()) {
+            return Response.ok(Map.of("message", "All stock levels are above threshold limits.")).build();
         }
+        return Response.ok(notifications).build();
     }
 }

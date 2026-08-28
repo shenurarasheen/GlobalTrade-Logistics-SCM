@@ -11,10 +11,10 @@ import jakarta.persistence.PersistenceContext;
 import lk.jiat.ee.dto.CreateShipmentDTO;
 import lk.jiat.ee.dto.UpdateRouteDTO;
 import lk.jiat.ee.entity.*;
+import lk.jiat.ee.exception.shipment.InvalidShipmentStatusException;
+import lk.jiat.ee.exception.shipment.ShipmentNotFoundException;
 import lk.jiat.ee.service.ShipmentService;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
@@ -56,10 +56,10 @@ public class ShipmentServiceBean implements ShipmentService {
     public Shipment updateRoute(int shipmentId, UpdateRouteDTO dto) {
         Shipment shipment = em.find(Shipment.class, shipmentId);
         if (shipment == null) {
-            throw new IllegalArgumentException("Shipment with id " + shipmentId + " does not exist");
+            throw new ShipmentNotFoundException("Shipment with id " + shipmentId + " not found");
         }
         if (shipment.getShipmentStatus().getName().equals("DELIVERED")) {
-            throw new IllegalStateException("Cannot alter shipment status for delivered shipments.");
+            throw new InvalidShipmentStatusException("Cannot alter shipment status for delivered shipments.");
         }
         shipment.setDestinationCountry(dto.destinationCountry());
         shipment.setEstimateDelivery(convertStringToDate(dto.estimateDelivery()));
@@ -75,7 +75,7 @@ public class ShipmentServiceBean implements ShipmentService {
     public Shipment updateStatus(int shipmentId, int newStatusId, String currentLocation) {
         Shipment shipment = em.find(Shipment.class, shipmentId);
         if (shipment == null) {
-            throw new IllegalArgumentException("Shipment with id " + shipmentId + " does not exist");
+            throw new ShipmentNotFoundException("Shipment with id " + shipmentId + " not found");
         }
         shipment.setShipmentStatus(getShipmentStatus(newStatusId));
         shipmentTrackingLog(shipment, currentLocation, PerformedAction.UPDATE_STATUS, shipment.getShipmentStatus().getName());
@@ -84,9 +84,13 @@ public class ShipmentServiceBean implements ShipmentService {
 
     @Override
     public Shipment findByTrackingNo(String trackingNo) {
-        return em.createNamedQuery("Shipment.findByTrackingNo", Shipment.class)
+        Shipment shipment = em.createNamedQuery("Shipment.findByTrackingNo", Shipment.class)
                 .setParameter("trackingNo", trackingNo)
                 .getSingleResult();
+        if (shipment == null) {
+            throw new ShipmentNotFoundException("Shipment with trackingNo " + trackingNo + " not found");
+        }
+        return shipment;
     }
 
     @Override
