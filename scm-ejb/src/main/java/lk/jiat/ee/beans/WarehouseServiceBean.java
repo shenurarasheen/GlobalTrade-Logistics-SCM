@@ -33,6 +33,7 @@ public class WarehouseServiceBean implements WarehouseService {
     @AuditLog
     @RolesAllowed("WAREHOUSE_MANAGER")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
+    @Lock(LockType.WRITE)
     public Inventory processInboundIntake(InboundIntakeDTO dto) {
         List<Inventory> inventoryItems = em.createNamedQuery("Inventory.findInventoryBySku", Inventory.class)
                 .setParameter("sku", dto.itemSku().trim())
@@ -91,6 +92,7 @@ public class WarehouseServiceBean implements WarehouseService {
     @Override
     @AuditLog
     @RolesAllowed("WAREHOUSE_MANAGER")
+    @Lock(LockType.WRITE)
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Inventory dispatchStock(DispatchDTO dto) {
         Inventory inventoryItem = em.find(Inventory.class, dto.inventoryId());

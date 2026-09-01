@@ -59,8 +59,10 @@ public class Auth {
         AuthenticationStatus status = securityContext.authenticate(req, res, parameters);
         if (status == AuthenticationStatus.SUCCESS) {
             res.sendRedirect(req.getContextPath() + portalUrl);
+            return;
         } else {
             res.sendRedirect(req.getContextPath() + "/login/login.jsp");
+            return;
         }
     }
 }

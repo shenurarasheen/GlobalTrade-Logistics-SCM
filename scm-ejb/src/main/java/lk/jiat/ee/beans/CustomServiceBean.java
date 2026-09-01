@@ -105,6 +105,7 @@ public class CustomServiceBean implements CustomService {
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("CUSTOM_AGENT")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Map<String, Object> calculateDuty(int shipmentId, String hsCode, BigDecimal declaredValue) {

@@ -73,4 +73,10 @@ public class ShipmentResource {
         List<ShipmentStatus> shipmentStatuses = shipmentStatusService.getShipmentStatusList();
         return Response.ok(shipmentStatuses).build();
     }
+
+    @Path("/status/flag-delay")
+    @GET
+    public void flagDelayedShipments() {
+        shipmentService.checkAndFlagDelayedShipments();
+    }
 }
