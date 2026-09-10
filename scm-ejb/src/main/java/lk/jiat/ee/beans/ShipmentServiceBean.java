@@ -10,17 +10,19 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lk.jiat.ee.dto.CreateShipmentDTO;
 import lk.jiat.ee.dto.UpdateRouteDTO;
-import lk.jiat.ee.entity.Shipment;
-import lk.jiat.ee.entity.ShipmentStatus;
-import lk.jiat.ee.entity.Vendor;
+import lk.jiat.ee.entity.*;
+import lk.jiat.ee.exception.shipment.InvalidShipmentStatusException;
+import lk.jiat.ee.exception.shipment.ShipmentNotFoundException;
+import lk.jiat.ee.interceptors.AuditLog;
 import lk.jiat.ee.service.ShipmentService;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
 @Stateless
-@DeclareRoles({"LOGISTIC_COORDINATOR","ADMIN"})
+@DeclareRoles({"LOGISTIC_COORDINATOR", "ADMIN"})
 public class ShipmentServiceBean implements ShipmentService {
 
     @PersistenceContext(name = "GlobalTradePU")
@@ -28,16 +30,11 @@ public class ShipmentServiceBean implements ShipmentService {
 
     // Shipping Statuses
     public static final int STATUS_CREATED = 1;
-    public static final int STATUS_DISPATCHED = 2;
-    public static final int STATUS_IN_TRANSIT = 3;
-    public static final int STATUS_PORT_OF_ENTRY = 4;
-    public static final int STATUS_CUSTOM_CLEARED = 5;
-    public static final int STATUS_CUSTOM_HOLD = 6;
-    public static final int STATUS_DELIVERED = 7;
     public static final int STATUS_DELAYED = 8;
-    public static final int STATUS_CANCELLED = 9;
+
 
     @Override
+    @AuditLog
     @RolesAllowed("LOGISTIC_COORDINATOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment createShipment(CreateShipmentDTO dto) {
@@ -47,60 +44,76 @@ public class ShipmentServiceBean implements ShipmentService {
                 .originCountry(dto.originCountry())
                 .destinationCountry(dto.destinationCountry())
                 .shipmentStatus(getShipmentStatus(STATUS_CREATED))
-                .estimateDelivery(dto.estimateDelivery())
+                .estimateDelivery(convertStringToDate(dto.estimateDelivery()))
                 .lastUpdated(new Date()).build();
+
         em.persist(shipment);
+        shipmentTrackingLog(shipment, shipment.getOriginCountry(), PerformedAction.CREATE_SHIPMENT, shipment.getShipmentStatus().getName());
         return shipment;
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("LOGISTIC_COORDINATOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment updateRoute(int shipmentId, UpdateRouteDTO dto) {
         Shipment shipment = em.find(Shipment.class, shipmentId);
         if (shipment == null) {
-            throw new IllegalArgumentException("Shipment with id " + shipmentId + " does not exist");
+            throw new ShipmentNotFoundException("Shipment with id " + shipmentId + " not found");
         }
         if (shipment.getShipmentStatus().getName().equals("DELIVERED")) {
-            throw new IllegalStateException("Cannot alter shipment status for delivered shipments.");
+            throw new InvalidShipmentStatusException("Cannot alter shipment status for delivered shipments.");
         }
         shipment.setDestinationCountry(dto.destinationCountry());
-        shipment.setEstimateDelivery(dto.estimateDelivery());
+        shipment.setEstimateDelivery(convertStringToDate(dto.estimateDelivery()));
+
+        shipmentTrackingLog(shipment, dto.currentLocation(), PerformedAction.ASSIGN_ROUTE, shipment.getShipmentStatus().getName());
 
         return em.merge(shipment);
     }
 
     @Override
+    @AuditLog
     @RolesAllowed("LOGISTIC_COORDINATOR")
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
-    public Shipment updateStatus(int shipmentId, int newStatusId) {
+    public Shipment updateStatus(int shipmentId, int newStatusId, String currentLocation) {
         Shipment shipment = em.find(Shipment.class, shipmentId);
         if (shipment == null) {
-            throw new IllegalArgumentException("Shipment with id " + shipmentId + " does not exist");
+            throw new ShipmentNotFoundException("Shipment with id " + shipmentId + " not found");
         }
         shipment.setShipmentStatus(getShipmentStatus(newStatusId));
+        shipmentTrackingLog(shipment, currentLocation, PerformedAction.UPDATE_STATUS, shipment.getShipmentStatus().getName());
         return em.merge(shipment);
     }
 
     @Override
+    @RolesAllowed({"LOGISTIC_COORDINATOR","ADMIN"})
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment findByTrackingNo(String trackingNo) {
-        return em.createNamedQuery("Shipment.findByTrackingNo", Shipment.class)
+        Shipment shipment = em.createNamedQuery("Shipment.findByTrackingNo", Shipment.class)
                 .setParameter("trackingNo", trackingNo)
                 .getSingleResult();
+        if (shipment == null) {
+            throw new ShipmentNotFoundException("Shipment with trackingNo " + trackingNo + " not found");
+        }
+        return shipment;
     }
 
     @Override
+    @RolesAllowed({"LOGISTIC_COORDINATOR","ADMIN"})
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public List<Shipment> getAllActiveShipments() {
         return em.createNamedQuery("Shipment.findAllActiveShipments", Shipment.class)
                 .getResultList();
     }
 
     @Override
+    @AuditLog
     @Schedule(hour = "*", minute = "*/15", persistent = false)
     public void checkAndFlagDelayedShipments() {
         List<Shipment> shipments = getAllActiveShipments();
         Date today = new Date();
-        for (Shipment s: shipments) {
+        for (Shipment s : shipments) {
 
             boolean isPendingTransit = s.getShipmentStatus().getName().equals("IN_TRANSIT") ||
                     s.getShipmentStatus().getName().equals("DISPATCHED") ||
@@ -108,6 +121,7 @@ public class ShipmentServiceBean implements ShipmentService {
 
             if (s.getEstimateDelivery() != null && s.getEstimateDelivery().before(today) && isPendingTransit) {
                 s.setShipmentStatus(getShipmentStatus(STATUS_DELAYED));
+                shipmentTrackingLog(s, "In-Transit Route", PerformedAction.SYSTEM_TIMEOUT, "AUTO_FLAGGED_DELAYED");
                 em.merge(s);
             }
         }
@@ -119,19 +133,22 @@ public class ShipmentServiceBean implements ShipmentService {
     }
 
     @Override
-    public ShipmentStatus getShipmentStatus(int shipmentId) {
-        return switch (shipmentId) {
-            case STATUS_CREATED -> new ShipmentStatus("CREATED");
-            case STATUS_DISPATCHED -> new ShipmentStatus("DISPATCHED");
-            case STATUS_IN_TRANSIT -> new ShipmentStatus("IN_TRANSIT");
-            case STATUS_PORT_OF_ENTRY -> new ShipmentStatus("PORT_OF_ENTRY");
-            case STATUS_CUSTOM_CLEARED ->  new ShipmentStatus("CUSTOM_CLEARED");
-            case STATUS_CUSTOM_HOLD -> new ShipmentStatus("CUSTOM_HOLD");
-            case STATUS_DELIVERED -> new ShipmentStatus("DELIVERED");
-            case STATUS_DELAYED -> new ShipmentStatus("DELAYED");
-            case STATUS_CANCELLED -> new ShipmentStatus("CANCELLED");
-            default -> new ShipmentStatus("UNKNOWN");
-        };
+    public ShipmentStatus getShipmentStatus(int shipmentStatusId) {
+        return em.getReference(ShipmentStatus.class, shipmentStatusId);
     }
+
+    private void shipmentTrackingLog(Shipment shipment, String location, PerformedAction action, String statusUpdate) {
+        ShipmentTrackingLog shipmentTrackingLog = new ShipmentTrackingLog(shipment, location, action, statusUpdate);
+        em.persist(shipmentTrackingLog);
+    }
+
+    private Date convertStringToDate(String date) {
+        if (date == null || date.trim().isEmpty()) {
+            return null;
+        }
+        LocalDate localDate = LocalDate.parse(date.trim());
+        return java.sql.Date.valueOf(localDate);
+    }
+
 
 }

@@ -5,13 +5,17 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.Instant;
+import java.math.BigDecimal;
+import java.util.Date;
 
 @Entity
 @Table(name = "vendor_evaluations")
 @Getter
 @Setter
 @NoArgsConstructor
+@NamedQueries({
+        @NamedQuery(name = "VendorEvaluation.findByVendorId", query = "SELECT ve FROM VendorEvaluation ve WHERE ve.vendor.id=:vendorId")
+})
 public class VendorEvaluation {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,9 +24,9 @@ public class VendorEvaluation {
     @ManyToOne(fetch = FetchType.EAGER)
     private Vendor vendor;
     @Column(name = "on_time_delivery_rate")
-    private double onTimeDeliveryRate;
+    private BigDecimal onTimeDeliveryRate;
     @Column(name = "quality_compliance_score")
-    private double qualityComplianceScore;
+    private BigDecimal qualityComplianceScore;
     @Column(name = "evaluated_at")
-    private Instant evaluatedAt;
+    private Date evaluatedAt;
 }

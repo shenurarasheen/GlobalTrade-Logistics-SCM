@@ -32,7 +32,17 @@
             <artifactId>scm-core</artifactId>
             <version>1.0</version>
             <type>jar</type>
+            <scope>provided</scope>
         </dependency>
+
+        <dependency>
+            <groupId>lk.jiat.ee</groupId>
+            <artifactId>scm-ejb</artifactId>
+            <version>1.0</version>
+            <type>ejb</type>
+            <scope>provided</scope>
+        </dependency>
+
     </dependencies>
 
 </project>

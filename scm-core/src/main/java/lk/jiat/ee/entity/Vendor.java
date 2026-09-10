@@ -10,6 +10,10 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@NamedQueries({
+        @NamedQuery(name = "Vendor.getAllVendors", query = "SELECT v FROM Vendor v"),
+        @NamedQuery(name = "Vendor.findVendorFromEmail", query = "SELECT v FROM Vendor v WHERE v.contactEmail=:email")
+})
 public class Vendor {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

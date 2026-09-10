@@ -9,81 +9,74 @@ import jakarta.ws.rs.core.Response;
 import lk.jiat.ee.dto.CreateShipmentDTO;
 import lk.jiat.ee.dto.UpdateRouteDTO;
 import lk.jiat.ee.dto.UpdateShipmentStatusDTO;
+import lk.jiat.ee.dto.VendorDTO;
 import lk.jiat.ee.entity.Shipment;
+import lk.jiat.ee.entity.ShipmentStatus;
 import lk.jiat.ee.service.ShipmentService;
+import lk.jiat.ee.service.ShipmentStatusService;
+import lk.jiat.ee.service.VendorService;
 
 import java.util.List;
 
 @Path("/shipment")
-@Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
-@DeclareRoles({"LOGISTIC_COORDINATOR","ADMIN"})
+@Produces(MediaType.APPLICATION_JSON)
+@DeclareRoles({"LOGISTIC_COORDINATOR", "ADMIN"})
 public class ShipmentResource {
 
     @EJB
     private ShipmentService shipmentService;
 
+    @EJB
+    private ShipmentStatusService shipmentStatusService;
+
     @Path("/create")
     @POST
     @RolesAllowed("LOGISTIC_COORDINATOR")
     public Response createShipment(CreateShipmentDTO dto) {
-        try {
-            Shipment created = shipmentService.createShipment(dto);
-            return Response.status(Response.Status.CREATED)
-                    .entity(created).build();
-        } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("{\"error:\"}" + e.getMessage() + "\"}").build();
-        }
+        Shipment created = shipmentService.createShipment(dto);
+        return Response.status(Response.Status.CREATED)
+                .entity(created).build();
     }
 
     @Path("/{id}/route")
     @PUT
     @RolesAllowed("LOGISTIC_COORDINATOR")
     public Response updateRoute(@PathParam("id") int shipmentId, UpdateRouteDTO dto) {
-        try {
-            shipmentService.updateRoute(shipmentId, dto);
-            return Response.status(Response.Status.OK).build();
-        } catch (IllegalArgumentException e) {
-            return Response.status(Response.Status.NOT_FOUND)
-                    .entity("{\"error:\"}" + e.getMessage() + "\"}")
-                    .build();
-        } catch (IllegalStateException e) {
-            return Response.status(Response.Status.CONFLICT)
-                    .entity("{\"error:\"}" + e.getMessage() + "\"}")
-                    .build();
-        }
+        Shipment shipment = shipmentService.updateRoute(shipmentId, dto);
+        return Response.ok(shipment).build();
     }
 
     @Path("/tracking") // /tracking?no=...
     @GET
-    @RolesAllowed({"LOGISTIC_COORDINATOR","ADMIN"})
+    @RolesAllowed({"LOGISTIC_COORDINATOR", "ADMIN"})
     public Response trackShipment(@QueryParam("no") String trackingNo) {
-        try {
-            if (trackingNo != null && !trackingNo.trim().isEmpty()) {
-                Shipment shipment = shipmentService.findByTrackingNo(trackingNo);
-                return Response.ok(shipment).build();
-            }
-            List<Shipment> active = shipmentService.getAllActiveShipments();
-            return Response.ok(active).build();
-        } catch (Exception e) {
-            return Response.status(Response.Status.NOT_FOUND)
-                    .entity("{\"error:\"}" + e.getMessage() + "\"}")
-                    .build();
+        if (trackingNo != null && !trackingNo.trim().isEmpty()) {
+            Shipment shipment = shipmentService.findByTrackingNo(trackingNo);
+            return Response.ok(shipment).build();
         }
+        List<Shipment> active = shipmentService.getAllActiveShipments();
+        return Response.ok(active).build();
     }
 
     @Path("/{id}/status")
     @PUT
     @RolesAllowed("LOGISTIC_COORDINATOR")
     public Response updateStatus(@PathParam("id") int shipmentId, UpdateShipmentStatusDTO dto) {
-        try {
-            Shipment shipment = shipmentService.updateStatus(shipmentId, dto.shipmentStatusId());
-            return Response.ok(shipment).build();
-        } catch (Exception e) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error:\"}" + e.getMessage() + "\"}")
-                    .build();
-        }
+        Shipment shipment = shipmentService.updateStatus(shipmentId, dto.shipmentStatusId(), dto.location());
+        return Response.ok(shipment).build();
+    }
+
+    @Path("/status/all")
+    @GET
+    public Response getAllShipmentStatus() {
+        List<ShipmentStatus> shipmentStatuses = shipmentStatusService.getShipmentStatusList();
+        return Response.ok(shipmentStatuses).build();
+    }
+
+    @Path("/status/flag-delay")
+    @GET
+    public void flagDelayedShipments() {
+        shipmentService.checkAndFlagDelayedShipments();
     }
 }

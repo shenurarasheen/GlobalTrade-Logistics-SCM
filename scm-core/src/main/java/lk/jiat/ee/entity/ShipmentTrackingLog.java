@@ -5,10 +5,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.Instant;
+import java.util.Date;
 
 @Entity
-@Table(name = "shipment_tracking_log")
+@Table(name = "shipment_tracking_logs")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -20,8 +20,18 @@ public class ShipmentTrackingLog {
     @ManyToOne
     private Shipment shipment;
     private String location;
+    @Enumerated(EnumType.STRING)
+    private PerformedAction action;
     @Column(name = "status_update")
     private String statusUpdate;
     @Column(name = "updated_at")
-    private Instant updatedAt;
+    private Date updatedAt;
+
+    public ShipmentTrackingLog(Shipment shipment, String location, PerformedAction action, String statusUpdate) {
+        this.shipment = shipment;
+        this.location = location;
+        this.action = action;
+        this.statusUpdate = statusUpdate;
+        this.updatedAt = new Date();
+    }
 }

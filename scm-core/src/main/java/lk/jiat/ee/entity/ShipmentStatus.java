@@ -10,6 +10,10 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@NamedQueries({
+        @NamedQuery(name = "ShipmentStatus.getAllStatus", query = "SELECT ss FROM ShipmentStatus ss"),
+        @NamedQuery(name = "ShipmentStatus.findShipmentStatus", query = "SELECT ss FROM ShipmentStatus ss WHERE ss.name=:name")
+})
 public class ShipmentStatus {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
