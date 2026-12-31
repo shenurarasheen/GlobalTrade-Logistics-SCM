@@ -1,0 +1,30 @@
+globaltrade-scm/
+├── scm-core/                               # Shared Library Module (JAR)
+│   ├── src/main/java/lk/jiat/ee
+│   │   ├── dto/                            # Transfer records (CreateShipmentDTO, DispatchDTO, etc.)
+│   │   ├── entity/                         # JPA Entities (Shipment, CustomsDocument, Inventory, AuditLogs)
+│   │   └── service/                        # Business Service Interfaces (CustomService, ShipmentService, etc.)
+│   └── pom.xml
+├── scm-ejb/
+│   ├── src/main/java/lk/jiat/ee
+│   │   ├── beans/                          # EJB Session Beans (@Stateless, @Singleton, @Startup)
+│   │   ├── exceptions/                     # Typed Application Exceptions (@ApplicationException)
+│   │   ├── timers/                         # Check delayed shipment, expired custom documents etc.
+│   │   └── interceptors/                   # AOP Cross-Cutting Interceptors (@AuditLog, Performance)
+│   └── pom.xml
+├── scm-web/                                # Web & Presentation Layer Module (WAR)
+│   ├── pom.xml
+│   ├── src/main/java/lk/jiat/ee/rest/      # JAX-RS REST Endpoints & Auth Gatekeeper (/api/auth/login)
+│   └── src/main/webapp/
+│       ├── WEB-INF/
+│       │   ├── web.xml                     # Servlet & Security Constraint Descriptors
+│       │   └── glassfish-web.xml           # Payara Role-to-Group Mapping (v_user_roles Realm)
+│       ├── dashboard/                      # Role-Specific JSP Dashboards (logistic, custom, warehouse, vendor)
+│       ├── login/login.jsp                 # Authentication Portal UI
+│       └── index.jsp
+├── scm-ear/                                # Enterprise Assembly Archive Module (EAR)
+│    ├── pom.xml                            # Packages scm-ejb.jar, scm-web.war, and scm-common.jar
+│    └── src/main/application/META-INF/
+│        └── application.xml                # Enterprise Application Deployment Descriptor
+└── pom.xml                                 # Root Parent POM (Dependency & Plugin Management)
+
