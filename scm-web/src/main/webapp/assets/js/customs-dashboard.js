@@ -125,7 +125,7 @@ async function uploadDocument(payload) {
         showToast('Document uploaded successfully.', 'success');
     } catch (err) {
         console.warn('Error occurred while uploading (', err.message, ')');
-        showToast('Error occur while uploading.', 'error');
+        showToast(err.message || 'Error occur while uploading.', 'error');
     } finally {
         await fetchDocuments(activeDocFilter);
         if (activeTab !== 'documents') switchTab('documents');
